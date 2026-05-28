@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Kaadhal Chronicles — Love Stories Across Worlds</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&family=Cormorant+Garamond:ital,wght@0,300;1,300;1,600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="css/main.css"/>
+</head>
+<body>
+
+  <!-- NAV -->
+  <nav class="navbar">
+    <a href="index.html" class="logo">
+      <span class="logo-kk">Kaadhal</span>
+      <span class="logo-ch">Chronicles</span>
+    </a>
+    <div class="nav-links">
+      <a href="index.html" class="active">Browse</a>
+      <a href="pages/dashboard.html">My Soul</a>
+      <a href="pages/ai-search.html">AI Search</a>
+    </div>
+    <div class="nav-auth">
+      <span id="nav-user-name" class="nav-username hidden"></span>
+      <button id="btn-login" class="btn-ghost" onclick="window.location='pages/login.html'">Sign in</button>
+      <button id="btn-logout" class="btn-ghost hidden" onclick="authSignOut()">Sign out</button>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-text">
+      <p class="hero-eyebrow">A curated sanctuary</p>
+      <h1 class="hero-title">Stories of<br/><em>true love</em>,<br/>across every tongue.</h1>
+      <p class="hero-sub">Kollywood · Bollywood · Hollywood · Malayalam · Series · Animation</p>
+    </div>
+    <div class="hero-bg-text">காதல்</div>
+  </section>
+
+  <!-- FILTERS -->
+  <section class="filter-section">
+    <div class="filter-row">
+      <button class="filter-btn active" data-filter="all">All</button>
+      <button class="filter-btn" data-filter="Kollywood">Kollywood</button>
+      <button class="filter-btn" data-filter="Bollywood">Bollywood</button>
+      <button class="filter-btn" data-filter="Hollywood">Hollywood</button>
+      <button class="filter-btn" data-filter="Malayalam">Malayalam</button>
+      <button class="filter-btn" data-filter="Telugu">Telugu</button>
+      <button class="filter-btn" data-filter="Animation">Animation</button>
+      <button class="filter-btn" data-filter="Series">Series</button>
+    </div>
+    <div class="filter-row filter-row--secondary">
+      <select id="decade-filter" class="filter-select">
+        <option value="">All decades</option>
+        <option value="1990s">1990s</option>
+        <option value="2000s">2000s</option>
+        <option value="2010s">2010s</option>
+        <option value="2020s">2020s</option>
+      </select>
+      <select id="theme-filter" class="filter-select">
+        <option value="">All themes</option>
+        <option value="divine">Divine love</option>
+        <option value="unconditional">Unconditional</option>
+        <option value="sacrifice">Sacrifice</option>
+        <option value="longing">Longing</option>
+        <option value="reunion">Reunion</option>
+      </select>
+      <label class="filter-toggle">
+        <input type="checkbox" id="watched-only"/> Watched only
+      </label>
+    </div>
+  </section>
+
+  <!-- MOVIE GRID -->
+  <main class="grid-section">
+    <div id="movie-grid" class="movie-grid">
+      <!-- Cards injected by js/movies.js -->
+    </div>
+  </main>
+
+  <!-- AI SEARCH FAB -->
+  <a href="pages/ai-search.html" class="fab" title="AI Search">
+    <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35M11 8v6M8 11h6"/>
+    </svg>
+  </a>
+
+  <!-- Firebase SDK -->
+  <script type="module" src="js/firebase-init.js"></script>
+  <script type="module" src="js/auth.js"></script>
+  <script type="module" src="js/movies.js"></script>
+  <script type="module" src="js/ui.js"></script>
+</body>
+</html>

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>My Soul Dashboard — Kaadhal Chronicles</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&family=Cormorant+Garamond:ital,wght@0,300;1,300;1,600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="../css/main.css"/>
+</head>
+<body>
+
+  <nav class="navbar">
+    <a href="../index.html" class="logo">
+      <span class="logo-kk">Kaadhal</span>
+      <span class="logo-ch">Chronicles</span>
+    </a>
+    <div class="nav-links">
+      <a href="../index.html">Browse</a>
+      <a href="dashboard.html" class="active">My Soul</a>
+      <a href="ai-search.html">AI Search</a>
+    </div>
+    <div class="nav-auth">
+      <span id="nav-user-name" class="nav-username hidden"></span>
+      <button id="btn-login" class="btn-ghost" onclick="window.location='login.html'">Sign in</button>
+      <button id="btn-logout" class="btn-ghost hidden" onclick="authSignOut()">Sign out</button>
+    </div>
+  </nav>
+
+  <div class="dashboard-page">
+    <h1 class="page-title">My Soul</h1>
+    <p class="page-sub">What your stories reveal about your heart.</p>
+
+    <!-- Soul Identity Card -->
+    <div class="soul-card" id="soul-card">
+      <div class="soul-title-label">Soul identity</div>
+      <div class="soul-identity-title" id="soul-title">—</div>
+      <div class="soul-description" id="soul-desc">Watch more films and generate your card below.</div>
+      <button class="btn-generate" id="btn-soul-gen">✦ Generate my soul card</button>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-value" id="stat-watched">0</div>
+        <div class="stat-label">Films watched</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-watchlist">0</div>
+        <div class="stat-label">In watchlist</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-langs">0</div>
+        <div class="stat-label">Languages</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" id="stat-theme">—</div>
+        <div class="stat-label">Favourite theme</div>
+      </div>
+    </div>
+
+    <!-- Next movie schedule -->
+    <div class="next-watch-section">
+      <h3 class="section-heading">Next scheduled film</h3>
+      <div id="next-watch-empty" style="color:var(--text-dim);font-size:13px">
+        No film scheduled yet. Set one from the browse page.
+      </div>
+      <div id="next-watch-card" class="next-watch-card" style="display:none">
+        <div class="next-watch-poster" id="next-poster"></div>
+        <div class="next-watch-info">
+          <h4 id="next-title">—</h4>
+          <p id="next-meta">—</p>
+          <p class="next-watch-date" id="next-date">—</p>
+        </div>
+        <button id="btn-clear-next" class="btn-ghost" style="margin-left:auto">Clear</button>
+      </div>
+    </div>
+
+    <!-- AI next pick -->
+    <div class="next-watch-section">
+      <h3 class="section-heading">AI recommendation</h3>
+      <button class="btn-generate" id="btn-next-pick">✦ What should I watch next?</button>
+      <div id="next-pick-result" class="ai-result" style="display:none;margin-top:16px"></div>
+    </div>
+
+    <!-- Watched list -->
+    <div class="next-watch-section">
+      <h3 class="section-heading">Watched</h3>
+      <div id="watched-list" class="movie-grid" style="margin-top:0"></div>
+    </div>
+
+    <!-- Watchlist -->
+    <div class="next-watch-section">
+      <h3 class="section-heading">My Watchlist</h3>
+      <div id="watchlist-list" class="movie-grid" style="margin-top:0"></div>
+    </div>
+  </div>
+
+  <script type="module" src="../js/firebase-init.js"></script>
+  <script type="module" src="../js/auth.js"></script>
+  <script type="module">
+    import { getWatchedMovies, getWatchlistMovies, MOVIES } from '../js/movies.js';
+    import { generateSoulCard, getNextRecommendation } from '../js/groq.js';
+
+    function buildMiniCard(m) {
+      return `<div class="movie-card" style="font-size:12px">
+        <div class="card-poster-placeholder" style="aspect-ratio:2/3">
+          <span style="color:var(--gold-dim);font-size:20px">♡</span>
+          <span style="color:var(--text-muted);padding:0 8px;text-align:center;font-size:11px">${m.title}</span>
+        </div>
+        <div class="card-body">
+          <div class="card-title" style="font-size:12px">${m.title}</div>
+          <div class="card-meta">${m.year} · ${m.studio}</div>
+        </div>
+      </div>`;
+    }
+
+    function populateStats() {
+      const watched   = getWatchedMovies();
+      const watchlist = getWatchlistMovies();
+      document.getElementById('stat-watched').textContent   = watched.length;
+      document.getElementById('stat-watchlist').textContent = watchlist.length;
+
+      const langs = [...new Set(watched.map(m => m.language))];
+      document.getElementById('stat-langs').textContent = langs.length;
+
+      // Most common theme
+      const themeCount = {};
+      watched.forEach(m => m.themes.forEach(t => { themeCount[t] = (themeCount[t]||0)+1; }));
+      const topTheme = Object.entries(themeCount).sort((a,b) => b[1]-a[1])[0];
+      document.getElementById('stat-theme').textContent = topTheme ? topTheme[0] : '—';
+
+      // Watched mini grid
+      const wGrid = document.getElementById('watched-list');
+      wGrid.innerHTML = watched.length ? watched.map(buildMiniCard).join('') : '<p style="color:var(--text-dim);font-size:13px">Nothing watched yet.</p>';
+
+      // Watchlist mini grid
+      const wlGrid = document.getElementById('watchlist-list');
+      wlGrid.innerHTML = watchlist.length ? watchlist.map(buildMiniCard).join('') : '<p style="color:var(--text-dim);font-size:13px">Your watchlist is empty.</p>';
+    }
+
+    populateStats();
+
+    // Soul card generation
+    document.getElementById('btn-soul-gen').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-soul-gen');
+      btn.disabled = true; btn.textContent = 'Reading your heart…';
+      try {
+        const watched = getWatchedMovies();
+        const card = await generateSoulCard(watched);
+        document.getElementById('soul-title').textContent = card.title;
+        document.getElementById('soul-desc').textContent  = card.description;
+      } catch(e) {
+        document.getElementById('soul-desc').textContent = 'Could not reach the AI — check your Groq API key.';
+      }
+      btn.disabled = false; btn.textContent = '✦ Regenerate';
+    });
+
+    // AI next recommendation
+    document.getElementById('btn-next-pick').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-next-pick');
+      const resultEl = document.getElementById('next-pick-result');
+      btn.disabled = true; btn.textContent = 'Consulting the stars…';
+      resultEl.style.display = 'block';
+      resultEl.innerHTML = '<div class="loading-dots"><span></span><span></span><span></span></div>';
+      try {
+        const { movie, reason } = await getNextRecommendation(getWatchedMovies(), getWatchlistMovies());
+        resultEl.innerHTML = movie
+          ? `<strong style="color:var(--gold);font-family:var(--font-display)">${movie.title}</strong> (${movie.year})<br/><br/>${reason}`
+          : reason;
+      } catch(e) {
+        resultEl.textContent = 'Could not reach the AI — check your Groq API key.';
+      }
+      btn.disabled = false; btn.textContent = '✦ What should I watch next?';
+    });
+  </script>
+</body>
+</html>

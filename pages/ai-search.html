@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>AI Search — Kaadhal Chronicles</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Sans:wght@300;400;500&family=Cormorant+Garamond:ital,wght@0,300;1,300;1,600&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="../css/main.css"/>
+</head>
+<body>
+
+  <nav class="navbar">
+    <a href="../index.html" class="logo">
+      <span class="logo-kk">Kaadhal</span>
+      <span class="logo-ch">Chronicles</span>
+    </a>
+    <div class="nav-links">
+      <a href="../index.html">Browse</a>
+      <a href="dashboard.html">My Soul</a>
+      <a href="ai-search.html" class="active">AI Search</a>
+    </div>
+    <div class="nav-auth">
+      <span id="nav-user-name" class="nav-username hidden"></span>
+      <button id="btn-login" class="btn-ghost" onclick="window.location='login.html'">Sign in</button>
+      <button id="btn-logout" class="btn-ghost hidden" onclick="authSignOut()">Sign out</button>
+    </div>
+  </nav>
+
+  <div class="ai-page">
+    <h1 class="page-title">Search with feeling</h1>
+    <p class="page-sub" style="margin-bottom:32px">Describe a mood, a year, a language, a kind of love — the AI will find it.</p>
+
+    <div class="search-box-wrap">
+      <input
+        type="text"
+        class="search-input"
+        id="search-input"
+        placeholder="Tamil divine love from the 90s…"
+      />
+      <button class="search-btn" id="search-btn" title="Search">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Suggestion chips -->
+    <div class="search-suggestions">
+      <button class="suggestion-chip" data-q="Tamil films about unconditional love and sacrifice">Tamil sacrifice & devotion</button>
+      <button class="suggestion-chip" data-q="Malayalam modern love stories">Modern Malayalam romance</button>
+      <button class="suggestion-chip" data-q="Hollywood films about longing and reunion">Hollywood longing</button>
+      <button class="suggestion-chip" data-q="Bollywood epic historical love stories">Bollywood epics</button>
+      <button class="suggestion-chip" data-q="animated films with deep emotional love themes">Animated love stories</button>
+      <button class="suggestion-chip" data-q="films where love transcends death or time">Love beyond time</button>
+      <button class="suggestion-chip" data-q="Telugu films with divine soulmate love">Telugu divine love</button>
+      <button class="suggestion-chip" data-q="series with slow burn romantic tension">Slow burn series</button>
+    </div>
+
+    <!-- Loading state -->
+    <div id="loading" style="display:none;padding:20px 0">
+      <div class="loading-dots"><span></span><span></span><span></span></div>
+    </div>
+
+    <!-- AI prose response -->
+    <div id="ai-prose" class="ai-result" style="display:none"></div>
+
+    <!-- Matched movie cards -->
+    <div id="results-grid" class="movie-grid" style="margin-top:24px"></div>
+  </div>
+
+  <script type="module" src="../js/firebase-init.js"></script>
+  <script type="module" src="../js/auth.js"></script>
+  <script type="module">
+    import { smartSearch } from '../js/groq.js';
+    import { isWatched, isWatchlisted, toggleWatched, toggleWatchlist } from '../js/movies.js';
+
+    async function doSearch(query) {
+      if (!query.trim()) return;
+      const btn  = document.getElementById('search-btn');
+      const load = document.getElementById('loading');
+      const prose = document.getElementById('ai-prose');
+      const grid  = document.getElementById('results-grid');
+
+      btn.disabled = true;
+      load.style.display = 'block';
+      prose.style.display = 'none';
+      grid.innerHTML = '';
+
+      try {
+        const { movies, prose: text } = await smartSearch(query);
+
+        load.style.display = 'none';
+        prose.style.display = 'block';
+        prose.textContent = text;
+
+        if (movies.length) {
+          grid.innerHTML = movies.map(m => {
+            const watched = isWatched(m.id);
+            const wl = isWatchlisted(m.id);
+            return `<div class="movie-card" data-id="${m.id}">
+              <div style="position:relative">
+                <div class="card-poster-placeholder">
+                  <span style="color:var(--gold-dim);font-size:26px">♡</span>
+                  <span class="placeholder-title">${m.title}</span>
+                </div>
+                <span class="card-badge">${m.studio}</span>
+              </div>
+              <div class="card-body">
+                <div class="card-title">${m.title}</div>
+                <div class="card-meta">${m.year} · ${m.language}</div>
+                <div class="card-synopsis">${m.synopsis}</div>
+                <div class="card-actions">
+                  <button class="btn-watched ${watched?'done':''}" data-id="${m.id}">${watched?'✓ Watched':'○ Mark watched'}</button>
+                  <button class="btn-watchlist ${wl?'saved':''}" data-id="${m.id}">${wl?'♥':'♡'}</button>
+                </div>
+              </div>
+            </div>`;
+          }).join('');
+
+          grid.querySelectorAll('.btn-watched').forEach(b => {
+            b.addEventListener('click', () => {
+              const now = toggleWatched(b.dataset.id);
+              b.textContent = now ? '✓ Watched' : '○ Mark watched';
+              b.classList.toggle('done', now);
+            });
+          });
+          grid.querySelectorAll('.btn-watchlist').forEach(b => {
+            b.addEventListener('click', () => {
+              const now = toggleWatchlist(b.dataset.id);
+              b.textContent = now ? '♥' : '♡';
+              b.classList.toggle('saved', now);
+            });
+          });
+        }
+      } catch(e) {
+        load.style.display = 'none';
+        prose.style.display = 'block';
+        prose.textContent = 'The AI is taking a breath — check your Groq API key in js/groq.js.';
+      }
+      btn.disabled = false;
+    }
+
+    document.getElementById('search-btn').addEventListener('click', () => {
+      doSearch(document.getElementById('search-input').value);
+    });
+
+    document.getElementById('search-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') doSearch(e.target.value);
+    });
+
+    document.querySelectorAll('.suggestion-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.getElementById('search-input').value = chip.dataset.q;
+        doSearch(chip.dataset.q);
+      });
+    });
+  </script>
+</body>
+</html>
