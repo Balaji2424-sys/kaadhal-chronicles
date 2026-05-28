@@ -8,7 +8,7 @@
 // Groq free tier: https://console.groq.com
 // ─────────────────────────────────────────────────
 
-const GROQ_API_KEY = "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";
+import { GROQ_API_KEY } from './config.js';
 const GROQ_URL = "https://api.groq.com/openai/v1/chat/completions";
 
 // Fast model for search/recommendations
