@@ -69,4 +69,5 @@ node_modules/
 .dataconnect
 
 #groq key config
+js/config.local.js
 js/config.js
